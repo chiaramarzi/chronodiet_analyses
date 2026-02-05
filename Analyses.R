@@ -128,6 +128,9 @@ data_long <- data %>%
     time = factor(time, levels = c("0","1"), labels = c("T0","T1"))
   )
 
+data_long$`Treatment (Control=0; Intervention=1)` <- as.factor(data_long$`Treatment (Control=0; Intervention=1)`)
+data_long$time <- as.factor(data_long$time)
+data_long$`Sex (Male=1;Female=0)` <- as.factor(data_long$`Sex (Male=1;Female=0)`)
 ## 1) weight
 fit_lmm <- lmer(Weight ~ `Treatment (Control=0; Intervention=1)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
                 data = data_long, REML = FALSE)
@@ -260,4 +263,143 @@ ggplot(emm_df, aes(x = time, y = emmean,
   theme_minimal(base_size = 14)
 ggsave("Weight_emms_FMkg.png")
 
+# Linear mixed model for primary outcome vs. chronotype
+data_long2 <- data_long[data_long$`Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` != 3, ]
+data_long2$`Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` <- as.factor(data_long2$`Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`)
+
+## 1) Weight
+fit_lmm <- lmer(Weight ~ `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
+                data = data_long2, REML = FALSE)
+summary(fit_lmm)
+confint(fit_lmm, parm = "beta_", level = 0.95)
+
+est <- summary(fit_lmm)$coefficients
+ci  <- confint(fit_lmm, parm = "beta_", method = "Wald")
+
+results <- data.frame(cbind(
+  Coefficent = est[, "Estimate"],
+  CI_low  = ci[,1],
+  CI_high = ci[,2]
+))
+
+write.csv(results, "NewSuppTable4_weight.csv")
+
+emm <- emmeans(fit_lmm, ~ `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` * time)
+emm_df <- as.data.frame(emm)
+ggplot(emm_df, aes(x = time, y = emmean,
+                   group = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`,
+                   color = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`)) +
+  geom_line(size = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  labs(
+    x = "Time",
+    y = "Weight (kg)",
+    title = "Change in body weight over time by treatment group"
+  ) +
+  theme_minimal(base_size = 14)
+ggsave("Weight_emms_chrono.png")
+
+## 2) BMI
+fit_lmm <- lmer(BMI ~ `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
+                data = data_long2, REML = FALSE)
+summary(fit_lmm)
+confint(fit_lmm, parm = "beta_", level = 0.95)
+
+est <- summary(fit_lmm)$coefficients
+ci  <- confint(fit_lmm, parm = "beta_", method = "Wald")
+
+results <- data.frame(cbind(
+  Coefficent = est[, "Estimate"],
+  CI_low  = ci[,1],
+  CI_high = ci[,2]
+))
+
+write.csv(results, "NewSuppTable4_BMI.csv")
+
+emm <- emmeans(fit_lmm, ~ `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` * time)
+emm_df <- as.data.frame(emm)
+ggplot(emm_df, aes(x = time, y = emmean,
+                   group = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`,
+                   color = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`)) +
+  geom_line(size = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  labs(
+    x = "Time",
+    y = "BMI",
+    title = "Change in body weight over time by treatment group"
+  ) +
+  theme_minimal(base_size = 14)
+ggsave("BMI_emms_chrono.png")
+
+## 3) Fat mass (%)
+fit_lmm <- lmer(FM_perc ~ `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
+                data = data_long2, REML = FALSE)
+summary(fit_lmm)
+confint(fit_lmm, parm = "beta_", level = 0.95)
+
+est <- summary(fit_lmm)$coefficients
+ci  <- confint(fit_lmm, parm = "beta_", method = "Wald")
+
+results <- data.frame(cbind(
+  Coefficent = est[, "Estimate"],
+  CI_low  = ci[,1],
+  CI_high = ci[,2]
+))
+
+write.csv(results, "NewSuppTable4_FM_perc.csv")
+
+emm <- emmeans(fit_lmm, ~ `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` * time)
+emm_df <- as.data.frame(emm)
+ggplot(emm_df, aes(x = time, y = emmean,
+                   group = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`,
+                   color = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`)) +
+  geom_line(size = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  labs(
+    x = "Time",
+    y = "Fat mass (%)",
+    title = "Change in body weight over time by treatment group"
+  ) +
+  theme_minimal(base_size = 14)
+ggsave("FM_perc_emms_chrono.png")
+
+## 4) Fat mass (kg)
+fit_lmm <- lmer(FMkg ~ `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
+                data = data_long2, REML = FALSE)
+summary(fit_lmm)
+confint(fit_lmm, parm = "beta_", level = 0.95)
+
+est <- summary(fit_lmm)$coefficients
+ci  <- confint(fit_lmm, parm = "beta_", method = "Wald")
+
+results <- data.frame(cbind(
+  Coefficent = est[, "Estimate"],
+  CI_low  = ci[,1],
+  CI_high = ci[,2]
+))
+
+write.csv(results, "NewSuppTable4_FMkg.csv")
+
+emm <- emmeans(fit_lmm, ~ `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)` * time)
+emm_df <- as.data.frame(emm)
+ggplot(emm_df, aes(x = time, y = emmean,
+                   group = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`,
+                   color = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`)) +
+  geom_line(size = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  labs(
+    x = "Time",
+    y = "Fat mass (kg)",
+    title = "Change in body weight over time by treatment group"
+  ) +
+  theme_minimal(base_size = 14)
+ggsave("FMkg_emms_chrono.png")
 
