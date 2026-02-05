@@ -1,8 +1,12 @@
 setwd("/Users/chiaramarzi/Desktop/misc/2025_Dinu/Chronodiet Manuscript/chronodiet_analyses/")
 
 library(dplyr)
+library(emmeans)
+library(ggplot2)
+library(lme4)
 library(readxl)
 library(tableone)
+library(tidyr)
 
 # Data loading
 data <- read_excel("../Chronodiet database.xlsx")
@@ -112,3 +116,148 @@ results <- rbind(test_cat, test_cont)
 results$p_adj <- p.adjust(results$p_value, method = "BH")
 results <- results[order(results$p_adj), ]
 write.csv(results, row.names = FALSE, "TableS2.csv")
+
+# Linear mixed model for primary outcome
+data_long <- data %>%
+  pivot_longer(
+    cols = matches("_T[01]$"),
+    names_to = c(".value", "time"),
+    names_pattern = "(.*)_T([01])"
+  ) %>%
+  mutate(
+    time = factor(time, levels = c("0","1"), labels = c("T0","T1"))
+  )
+
+## 1) weight
+fit_lmm <- lmer(Weight ~ `Treatment (Control=0; Intervention=1)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
+                data = data_long, REML = FALSE)
+summary(fit_lmm)
+confint(fit_lmm, parm = "beta_", level = 0.95)
+
+est <- summary(fit_lmm)$coefficients
+ci  <- confint(fit_lmm, parm = "beta_", method = "Wald")
+
+results <- data.frame(cbind(
+  Coefficent = est[, "Estimate"],
+  CI_low  = ci[,1],
+  CI_high = ci[,2]
+))
+
+write.csv(results, "NewTable2.csv")
+
+emm <- emmeans(fit_lmm, ~ `Treatment (Control=0; Intervention=1)` * time)
+emm_df <- as.data.frame(emm)
+ggplot(emm_df, aes(x = time, y = emmean,
+                   group = as.factor(`Treatment (Control=0; Intervention=1)`), color = `Treatment (Control=0; Intervention=1)`)) +
+  geom_line(size = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  labs(
+    x = "Time",
+    y = "Body weight (kg)",
+    title = "Change in body weight over time by treatment group"
+  ) +
+  theme_minimal(base_size = 14)
+ggsave("Weight_emms.png")
+
+## 2) BMI
+fit_lmm <- lmer(BMI ~ `Treatment (Control=0; Intervention=1)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
+                data = data_long, REML = FALSE)
+summary(fit_lmm)
+confint(fit_lmm, parm = "beta_", level = 0.95)
+
+est <- summary(fit_lmm)$coefficients
+ci  <- confint(fit_lmm, parm = "beta_", method = "Wald")
+
+results <- data.frame(cbind(
+  Coefficent = est[, "Estimate"],
+  CI_low  = ci[,1],
+  CI_high = ci[,2]
+))
+
+write.csv(results, "NewTable2_BMI.csv")
+
+emm <- emmeans(fit_lmm, ~ `Treatment (Control=0; Intervention=1)` * time)
+emm_df <- as.data.frame(emm)
+ggplot(emm_df, aes(x = time, y = emmean,
+                   group = as.factor(`Treatment (Control=0; Intervention=1)`), color = `Treatment (Control=0; Intervention=1)`)) +
+  geom_line(size = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  labs(
+    x = "Time",
+    y = "BMI (kg/m^2)",
+    title = "Change in body weight over time by treatment group"
+  ) +
+  theme_minimal(base_size = 14)
+ggsave("Weight_emms_BMI.png")
+
+## 3) Fat mass (%) (FM_perc)
+fit_lmm <- lmer(FM_perc ~ `Treatment (Control=0; Intervention=1)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
+                data = data_long, REML = FALSE)
+summary(fit_lmm)
+confint(fit_lmm, parm = "beta_", level = 0.95)
+
+est <- summary(fit_lmm)$coefficients
+ci  <- confint(fit_lmm, parm = "beta_", method = "Wald")
+
+results <- data.frame(cbind(
+  Coefficent = est[, "Estimate"],
+  CI_low  = ci[,1],
+  CI_high = ci[,2]
+))
+
+write.csv(results, "NewTable2_FM_perc.csv")
+
+emm <- emmeans(fit_lmm, ~ `Treatment (Control=0; Intervention=1)` * time)
+emm_df <- as.data.frame(emm)
+ggplot(emm_df, aes(x = time, y = emmean,
+                   group = as.factor(`Treatment (Control=0; Intervention=1)`), color = `Treatment (Control=0; Intervention=1)`)) +
+  geom_line(size = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  labs(
+    x = "Time",
+    y = "Fat mass (%)",
+    title = "Change in body weight over time by treatment group"
+  ) +
+  theme_minimal(base_size = 14)
+ggsave("Weight_emms_FM_perc.png")
+
+## 4) Fat mass (kg) (FMkg)
+fit_lmm <- lmer(FMkg ~ `Treatment (Control=0; Intervention=1)` * time + Age + `Sex (Male=1;Female=0)`+ Caloriereduction_perc + (1 | ID),
+                data = data_long, REML = FALSE)
+summary(fit_lmm)
+confint(fit_lmm, parm = "beta_", level = 0.95)
+
+est <- summary(fit_lmm)$coefficients
+ci  <- confint(fit_lmm, parm = "beta_", method = "Wald")
+
+results <- data.frame(cbind(
+  Coefficent = est[, "Estimate"],
+  CI_low  = ci[,1],
+  CI_high = ci[,2]
+))
+
+write.csv(results, "NewTable2_FMkg.csv")
+
+emm <- emmeans(fit_lmm, ~ `Treatment (Control=0; Intervention=1)` * time)
+emm_df <- as.data.frame(emm)
+ggplot(emm_df, aes(x = time, y = emmean,
+                   group = as.factor(`Treatment (Control=0; Intervention=1)`), color = `Treatment (Control=0; Intervention=1)`)) +
+  geom_line(size = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  labs(
+    x = "Time",
+    y = "Fat mass (kg)",
+    title = "Change in body weight over time by treatment group"
+  ) +
+  theme_minimal(base_size = 14)
+ggsave("Weight_emms_FMkg.png")
+
+
