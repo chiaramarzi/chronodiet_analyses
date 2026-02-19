@@ -50,7 +50,7 @@ print(tab1, missing = TRUE)
 tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE)
 write.csv(tab1_df, "Table1.csv")
 
-# Supplementary Table S1: differences between completers and non-completers
+# Supplementary Table S2: differences between completers and non-completers
 group_var <- "Drop-out (NO=0; YES=1)"
 
 vars_cat  <- c("Sex (Male=1;Female=0)", 
@@ -136,7 +136,9 @@ data_long <- data_long %>%
   )
 
 data_long$Treatment <- factor(data_long$Treatment, levels = c(0,1),
-                              labels = c("Control","Intervention"))
+                              labels = c("Control group","Chrono group"))
+data_long$Sex <- factor(data_long$Sex, levels = c(0,1),
+                        labels = c("Female","Male"))
 data_long$time <- factor(data_long$time, levels = c("T0","T1"))
 data_long$Diet_type <- factor(data_long$Diet_type, levels = c(1, 2, 3), 
                               labels = c("Morning","Evening", "Control"))
@@ -158,8 +160,9 @@ run_lmm_outcome <- function(outcome,
   
   # Coefficienti + CI
   est <- summary(fit)$coefficients
-  ci  <- confint(fit, parm = "beta_", method = "Wald")
-  
+  ci  <- confint(fit, parm = "beta_", method = "profile")
+  #ci_all <- confint(fit, method = "profile")  # beta_ + theta_ + sigma
+  #print(ci_all)
   results <- data.frame(
     Coefficient = rownames(est),
     Estimate = est[, "Estimate"],
@@ -181,14 +184,12 @@ run_lmm_outcome <- function(outcome,
               aes(x = time, y = emmean,
                   group = .data[[group_var]],
                   color = .data[[group_var]])) +
-    geom_line(size = 1) +
-    geom_point(size = 3) +
-    geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
-                  width = 0.1) +
+    geom_line(linewidth = 1) +
+    geom_point(linewidth = 3) +
+    #geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),width = 0.1) +
     labs(
       x = "Time",
-      y = y_label,
-      title = paste("Change in", y_label, "over time by treatment group")
+      y = y_label
     ) +
     theme_minimal(base_size = 14)
   
@@ -203,20 +204,40 @@ run_lmm_outcome <- function(outcome,
 }
 
 results_weight <- run_lmm_outcome("Weight",group_var = "Treatment", y_label="Weight (kg)",file_stub = "Weight",data = data_long)
-results_BMI <- run_lmm_outcome("BMI", group_var = "Treatment", y_label="BMI (kg/m^2)",file_stub = "BMI",data = data_long)
-results_FM_perc <- run_lmm_outcome("FM_perc", group_var = "Treatment", y_label="Fat mass (%)",file_stub = "FM_perc",data = data_long)
+results_BMI <- run_lmm_outcome("BMI", group_var = "Treatment", y_label=expression(BMI~(kg/m^2)),file_stub = "BMI",data = data_long)
 results_FMkg <- run_lmm_outcome("FMkg", group_var = "Treatment", y_label="Fat mass (kg)",file_stub = "FMkg",data = data_long)
 
 # Linear mixed model for primary outcome vs. chronotype
 data_long2 <- data_long[data_long$Diet_type != "Control", ]
 
 results_weight <- run_lmm_outcome("Weight",group_var = "Diet_type", y_label="Weight (kg)",file_stub = "Weight_chrono",data = data_long2)
-results_BMI <- run_lmm_outcome("BMI",group_var = "Diet_type", y_label="BMI (kg/m^2)",file_stub = "BMI_chrono",data = data_long2)
-results_FM_perc <- run_lmm_outcome("FM_perc",group_var = "Diet_type", y_label="Fat mass (%)",file_stub = "FM_perc_chrono",data = data_long2)
+results_BMI <- run_lmm_outcome("BMI",group_var = "Diet_type", y_label=expression(BMI~(kg/m^2)),file_stub = "BMI_chrono",data = data_long2)
 results_FMkg <- run_lmm_outcome("FMkg",group_var = "Diet_type", y_label="Fat mass (kg)",file_stub = "FM_chrono",data = data_long2)
 
+# Supplementary Table S3
+## Total energy (kcal)
+# data$Energy_food_study_diet-data$Energy_food_diary_T0 è uguale alla variabile data$ΔEnergyintake
+## Total energy (%) CHIEDERE
+## Carbohydrate (% of energy)
+#data$Carbohydrates_per_study_diet-data$Carbohydrates_per_food_diary_T0 è uguale a data$ΔCarbohydrates
+## Protein (% of energy)
+#data$Proteins_per_study_diet-data$Proteins_per_food_diary_T0 è uguale a data$ΔProteins
+## Total fat (% of energy) CHIEDERE
+## Total cholesterol (mg) CHIEDERE
+## Saturated fat (% of energy)
+#data$Saturated_fats_per_study_diet-data$Saturated_fats_per_food_diary_T0 è uguale a data$ΔSaturatedfats
+## Fibre (g)
+#data$Fibre_study_diet-data$Fibre_food_diary_T0-data è uguale a ΔFibre
 
-
+vars <- c("ΔEnergyintake", "ΔCarbohydrates", "ΔProteins", "ΔSaturatedfats", "ΔFibre")
+tab1 <- CreateTableOne(vars=vars, 
+                       data=data,
+                       strata = "Treatment (Control=0; Intervention=1)",
+                       includeNA = TRUE,
+                       addOverall = TRUE)
+print(tab1, missing = TRUE)
+tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE, showAllLevels = TRUE)
+write.csv(tab1_df, "TableS3.csv")
 
 
 
