@@ -217,19 +217,22 @@ results_FMkg <- run_lmm_outcome("FMkg",group_var = "Diet_type", y_label="Fat mas
 # Supplementary Table S3
 ## Total energy (kcal)
 # data$Energy_food_study_diet-data$Energy_food_diary_T0 è uguale alla variabile data$ΔEnergyintake
-## Total energy (%) CHIEDERE
+## Total energy (%)
+# Caloriereduction_perc
 ## Carbohydrate (% of energy)
 #data$Carbohydrates_per_study_diet-data$Carbohydrates_per_food_diary_T0 è uguale a data$ΔCarbohydrates
 ## Protein (% of energy)
 #data$Proteins_per_study_diet-data$Proteins_per_food_diary_T0 è uguale a data$ΔProteins
-## Total fat (% of energy) CHIEDERE
-## Total cholesterol (mg) CHIEDERE
+## Total fat (% of energy) 
+# ΔLipids
+## Total cholesterol (mg) 
+# ΔCholesterol_intake
 ## Saturated fat (% of energy)
 #data$Saturated_fats_per_study_diet-data$Saturated_fats_per_food_diary_T0 è uguale a data$ΔSaturatedfats
 ## Fibre (g)
 #data$Fibre_study_diet-data$Fibre_food_diary_T0-data è uguale a ΔFibre
 
-vars <- c("ΔEnergyintake", "ΔCarbohydrates", "ΔProteins", "ΔSaturatedfats", "ΔFibre")
+vars <- c("ΔEnergyintake", "Caloriereduction_perc", "ΔCarbohydrates", "ΔProteins", "ΔLipids", "ΔCholesterol_intake", "ΔSaturatedfats", "ΔFibre")
 tab1 <- CreateTableOne(vars=vars, 
                        data=data,
                        strata = "Treatment (Control=0; Intervention=1)",
