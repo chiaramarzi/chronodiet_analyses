@@ -58,10 +58,10 @@ vars_cat  <- c("Sex (Male=1;Female=0)",
                "Have children (NO=0; YES=1)", 
                "Education (elementary schools/middle schools=1; high school=2; university=3)",
                "Smoke (NO=0; YES=1; Former=2)",
-               "Physical activity (NO=0; YES=1)")
+               "Physical activity frequency weekly categorized (sedentary=0; 1-2 times per week=1; >3 times per week=2)",
+               "Body Mass Index T0 categorized (overweight 25-29.9=1; obese >30=2)")
 vars_cont <- c("Age", 
                "Weight_T0", 
-               "BMI_T0", 
                "Glucose_T0",
                "Cholesterol_T0",
                "HDL_T0",
@@ -73,7 +73,18 @@ vars_cont <- c("Age",
                "Lipids_per_food_diary_T0",
                "Cholesterol_food_diary_T0",
                "Saturated_fats_per_food_diary_T0",
-               "Saturated_fats_per_food_diary_T0")
+               "Fibre_food_diary_T0",
+               "Atherogenicity_index_T0")
+
+tab1 <- CreateTableOne(vars=c(vars_cont, vars_cat), 
+                       factorVars = vars_cat,
+                       data=data,
+                       strata = group_var,
+                       includeNA = TRUE,
+                       addOverall = TRUE)
+print(tab1, missing = TRUE)
+tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE)
+write.csv(tab1_df, "TableS2_descriptive.csv")
 
 data[[group_var]] <- factor(data[[group_var]])
 
