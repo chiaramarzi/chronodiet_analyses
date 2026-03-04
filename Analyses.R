@@ -10,6 +10,10 @@ library(tidyr)
 
 # Data loading
 data <- read_excel("../Chronodiet database.xlsx")
+data <- data %>%
+  rename(
+    Cholesterol_T1 = Cholesterolo_T1
+  )
 
 # Table 1: baseline descriptive statistics
 vars <- c("Sex (Male=1;Female=0)",
@@ -282,6 +286,249 @@ print(tab1, missing = TRUE)
 tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE, showAllLevels = TRUE)
 write.csv(tab1_df, "TableS3.csv")
 
+# Table 3
+run_lmm_outcome_biochemical <- function(outcome,
+                            group_var = "Diet_type",
+                            y_label,
+                            file_stub,
+                            data = data_long) {
+  
+  # Formula dinamica
+  form <- as.formula(
+    paste0(outcome,
+           "~", group_var, "* time + Age + Sex + + Weight + Caloriereduction_perc + (1 | ID)")
+  )
+  
+  # Fit
+  fit <- lmer(form, data = data, REML = FALSE)
+  
+  # Coefficienti + CI
+  est <- summary(fit)$coefficients
+  ci  <- confint(fit, parm = "beta_", method = "profile")
+  #ci_all <- confint(fit, method = "profile")  # beta_ + theta_ + sigma
+  #print(ci_all)
+  results <- data.frame(
+    Coefficient = rownames(est),
+    Estimate = est[, "Estimate"],
+    CI_low = ci[,1],
+    CI_high = ci[,2],
+    row.names = NULL
+  )
+  
+  write.csv(results,
+            paste0(file_stub, ".csv"),
+            row.names = FALSE)
+  
+  # EMMs
+  emm <- emmeans(fit, as.formula(paste0("~ ", group_var, " * time")))
+  emm_df <- as.data.frame(emm)
+  
+  # Plot
+  p <- ggplot(emm_df,
+              aes(x = time, y = emmean,
+                  group = .data[[group_var]],
+                  color = .data[[group_var]])) +
+    geom_line(linewidth = 1) +
+    geom_point(linewidth = 3) +
+    #geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),width = 0.1) +
+    labs(
+      x = "Time",
+      y = y_label
+    ) +
+    theme_minimal(base_size = 14)
+  
+  ggsave(paste0(file_stub, "_emms.png"),
+         plot = p, width = 6, height = 4, dpi = 300)
+  
+  return(list(
+    model = fit,
+    emm_model = emm,
+    emm_df = emm_df,
+    table = results
+  ))
+}
 
+# Biochemical
+## Glucose, mg/dl
+results_lmm_bio <- run_lmm_outcome_biochemical("Glucose",group_var = "Treatment", y_label="Glucose (mg/dl)",file_stub = "Glucose",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Total cholesterol, mg/dL
+results_lmm_bio <- run_lmm_outcome_biochemical("Cholesterol",group_var = "Treatment", y_label="Total cholesterol (mg/dL)",file_stub = "Cholesterol",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## HDL-cholesterol, mg/dL
+results_lmm_bio <- run_lmm_outcome_biochemical("HDL",group_var = "Treatment", y_label="HDL-cholesterol (mg/dL)",file_stub = "HDL-cholesterol",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## LDL-cholesterol, mg/dL
+results_lmm_bio <- run_lmm_outcome_biochemical("LDL",group_var = "Treatment", y_label="LDL-cholesterol (mg/dL)",file_stub = "LDL-cholesterol",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Triglycerides, mg/dL
+results_lmm_bio <- run_lmm_outcome_biochemical("TG",group_var = "Treatment", y_label="Triglycerides (mg/dL)",file_stub = "Triglycerides",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## ALT, U/L
+results_lmm_bio <- run_lmm_outcome_biochemical("ALT",group_var = "Treatment", y_label="ALT (U/L)",file_stub = "ALT",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## AST, U/L
+results_lmm_bio <- run_lmm_outcome_biochemical("AST",group_var = "Treatment", y_label="AST (U/L)",file_stub = "AST",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Gamma-GT, U/L
+results_lmm_bio <- run_lmm_outcome_biochemical("GammaGT",group_var = "Treatment", y_label="Gamma-GT (U/L)",file_stub = "Gamma-GT",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Folate, ng/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("Folate",group_var = "Treatment", y_label="Folate (ng/ml)",file_stub = "Folate",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Vitamin B12, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("VitB12",group_var = "Treatment", y_label="Vitamin B12 (pg/ml)",file_stub = "Vitamin-B12",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Ferritin, ng/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("Ferritin",group_var = "Treatment", y_label="Ferritin (ng/ml)",file_stub = "Ferritin",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Iron, μg/dl
+results_lmm_bio <- run_lmm_outcome_biochemical("Iron",group_var = "Treatment", y_label="Iron (μg/dl)",file_stub = "Iron",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Sodium, mEq/L
+results_lmm_bio <- run_lmm_outcome_biochemical("Sodium",group_var = "Treatment", y_label="Sodium (mEq/L)",file_stub = "Sodium",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Potassium, mEq/L
+results_lmm_bio <- run_lmm_outcome_biochemical("Potassium",group_var = "Treatment", y_label="Potassium (mEq/L)",file_stub = "Potassium",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Calcium, mEq/L
+results_lmm_bio <- run_lmm_outcome_biochemical("Calcium",group_var = "Treatment", y_label="Calcium (mEq/L)",file_stub = "Calcium",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Magnesium, mEq/L
+results_lmm_bio <- run_lmm_outcome_biochemical("Magnesium",group_var = "Treatment", y_label="Magnesium (mEq/L)",file_stub = "Magnesium",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Uric acid, mg/dl
+results_lmm_bio <- run_lmm_outcome_biochemical("Uric_acid",group_var = "Treatment", y_label="Uric acid (mg/dl)",file_stub = "Uric_acid",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Creatinine, mg/dl
+results_lmm_bio <- run_lmm_outcome_biochemical("Creatinin",group_var = "Treatment", y_label="Creatinine (mg/dl)",file_stub = "Creatinine",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
 
+# Inflammatory profile
+## Interleukin-1ra, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("IL1ra",group_var = "Treatment", y_label="Interleukin-1ra (pg/ml)",file_stub = "Interleukin-1ra",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Interleukin-1beta, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("IL1beta",group_var = "Treatment", y_label="Interleukin-1beta (pg/ml)",file_stub = "Interleukin-1beta",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Interleukin-2, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("IL2",group_var = "Treatment", y_label="Interleukin-2 (pg/ml)",file_stub = "Interleukin-2",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Interleukin-6, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("IL6",group_var = "Treatment", y_label="Interleukin-6 (pg/ml)",file_stub = "Interleukin-6",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Interleukin-8, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("IL8",group_var = "Treatment", y_label="Interleukin-8 (pg/ml)",file_stub = "Interleukin-8",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Interleukin-10, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("IL10",group_var = "Treatment", y_label="Interleukin-10 (pg/ml)",file_stub = "Interleukin-10",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## Interleukin-12, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("IL12",group_var = "Treatment", y_label="Interleukin-12 (pg/ml)",file_stub = "Interleukin-12",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## MIP-1 alpha, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("MIP1alpha",group_var = "Treatment", y_label="MIP-1 alpha (pg/ml)",file_stub = "MIP-1 alpha",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## VEGF, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("VEGF",group_var = "Treatment", y_label="VEGF (pg/ml)",file_stub = "VEGF",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## TNF-alpha, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("TNFalpha",group_var = "Treatment", y_label="TNF-alpha (pg/ml)",file_stub = "TNF-alpha",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## VCAM-1, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("VCAM",group_var = "Treatment", y_label="VCAM-1 (pg/ml)",file_stub = "VCAM-1",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+## ICAM, pg/ml
+results_lmm_bio <- run_lmm_outcome_biochemical("ICAM",group_var = "Treatment", y_label="ICAM (pg/ml)",file_stub = "ICAM",data = data_long)
+chg_within <- contrast(results_lmm_bio$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
 
