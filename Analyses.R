@@ -198,21 +198,50 @@ run_lmm_outcome <- function(outcome,
   
   return(list(
     model = fit,
-    emm = emm_df,
+    emm_model = emm,
+    emm_df = emm_df,
     table = results
   ))
 }
 
 results_weight <- run_lmm_outcome("Weight",group_var = "Treatment", y_label="Weight (kg)",file_stub = "Weight",data = data_long)
+chg_within <- contrast(results_weight$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_weight$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+
 results_BMI <- run_lmm_outcome("BMI", group_var = "Treatment", y_label=expression(BMI~(kg/m^2)),file_stub = "BMI",data = data_long)
+chg_within <- contrast(results_BMI$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_BMI$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+
 results_FMkg <- run_lmm_outcome("FMkg", group_var = "Treatment", y_label="Fat mass (kg)",file_stub = "FMkg",data = data_long)
+chg_within <- contrast(results_FMkg$emm_model, method = "revpairwise", by = "Treatment")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_FMkg$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
 
 # Linear mixed model for primary outcome vs. chronotype
 data_long2 <- data_long[data_long$Diet_type != "Control", ]
 
 results_weight <- run_lmm_outcome("Weight",group_var = "Diet_type", y_label="Weight (kg)",file_stub = "Weight_chrono",data = data_long2)
+chg_within <- contrast(results_weight$emm_model, method = "revpairwise", by = "Diet_type")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_weight$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+
 results_BMI <- run_lmm_outcome("BMI",group_var = "Diet_type", y_label=expression(BMI~(kg/m^2)),file_stub = "BMI_chrono",data = data_long2)
+chg_within <- contrast(results_BMI$emm_model, method = "revpairwise", by = "Diet_type")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_BMI$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
+
 results_FMkg <- run_lmm_outcome("FMkg",group_var = "Diet_type", y_label="Fat mass (kg)",file_stub = "FM_chrono",data = data_long2)
+chg_within <- contrast(results_FMkg$emm_model, method = "revpairwise", by = "Diet_type")
+summary(chg_within, infer = TRUE)
+eff <- contrast(results_FMkg$emm_model, interaction = "revpairwise") 
+summary(eff, infer = TRUE)
 
 # Supplementary Table S3
 ## Total energy (kcal)
