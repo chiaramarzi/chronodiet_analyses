@@ -8,6 +8,8 @@ library(readxl)
 library(tableone)
 library(tidyr)
 
+sessionInfo()
+
 # Data loading
 data <- read_excel("../Chronodiet database.xlsx")
 data <- data %>%
@@ -132,6 +134,22 @@ results$p_adj <- p.adjust(results$p_value, method = "BH")
 results <- results[order(results$p_adj), ]
 write.csv(results, row.names = FALSE, "TableS2.csv")
 
+# New table S3 in revision 1
+tab1 <- CreateTableOne(vars=vars, 
+                       factorVars = c("Sex (Male=1;Female=0)",
+                                      "Marital status (single/unmarried=0; married/cohabiting=1; separated/divorced/widowed=2)",
+                                      "Have children (NO=0; YES=1)",
+                                      "Education (elementary schools/middle schools=1; high school=2; university=3)",
+                                      "Smoke (NO=0; YES=1; Former=2)",
+                                      "Physical activity (NO=0; YES=1)"),
+                       data=data[data$`Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`!=3, ],
+                       strata = "Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)",
+                       includeNA = TRUE,
+                       addOverall = TRUE)
+print(tab1, missing = TRUE)
+tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE)
+write.csv(tab1_df, "newTable3.csv")
+
 # Linear mixed model for primary outcome
 data_long <- data %>%
   pivot_longer(
@@ -201,15 +219,26 @@ run_lmm_outcome <- function(outcome,
                   color = .data[[group_var]])) +
     geom_line(linewidth = 1) +
     geom_point(linewidth = 3) +
-    #geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),width = 0.1) +
+    geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),width = 0.1) +
+    scale_color_manual(
+      values = c(
+        "Control group" = "steelblue",
+        "Chrono group" = "tomato"
+      )
+    ) +
     labs(
       x = "Time",
       y = y_label
     ) +
-    theme_minimal(base_size = 14)
+    theme_minimal(base_size = 14) +
+    theme(
+      panel.grid = element_blank(),          # rimuove griglia
+      axis.line = element_line(color = "black"),  # aggiunge assi
+      axis.ticks = element_line(color = "black")  # opzionale: tacche
+    )
   
   ggsave(paste0(file_stub, "_emms.png"),
-         plot = p, width = 6, height = 4, dpi = 300)
+         plot = p, width = 6, height = 4, dpi = 600)
   
   return(list(
     model = fit,
@@ -219,6 +248,10 @@ run_lmm_outcome <- function(outcome,
   ))
 }
 
+
+#Impostare nel plot della funzione
+#"Control group" = "steelblue",
+#"Chrono group" = "tomato"
 results_weight <- run_lmm_outcome("Weight",group_var = "Treatment", y_label="Weight (kg)",file_stub = "Weight",data = data_long)
 chg_within <- contrast(results_weight$emm_model, method = "revpairwise", by = "Treatment")
 summary(chg_within, infer = TRUE)
@@ -236,8 +269,29 @@ chg_within <- contrast(results_FMkg$emm_model, method = "revpairwise", by = "Tre
 summary(chg_within, infer = TRUE)
 eff <- contrast(results_FMkg$emm_model, interaction = "revpairwise") 
 summary(eff, infer = TRUE)
+# P-value raw dei tre modelli LMM
+p_raw <- c(
+  weight = p_weight,
+  BMI = p_BMI,
+  fat_mass = p_fat_mass
+)
 
-# Linear mixed model for primary outcome vs. chronotype
+# Correzione Benjamini-Hochberg
+p_adj <- p.adjust(p_raw, method = "BH")
+
+# Tabella dei risultati
+results <- data.frame(
+  Outcome = names(p_raw),
+  p_raw = as.numeric(p_raw),
+  p_adjusted_BH = as.numeric(p_adj)
+)
+
+results
+
+#Impostare nel plot della funzione
+#"Control group" = "steelblue",
+#"Chrono group" = "tomato"
+# Linear mixed model for morning vs. evening
 data_long2 <- data_long[data_long$Diet_type != "Control", ]
 
 results_weight <- run_lmm_outcome("Weight",group_var = "Diet_type", y_label="Weight (kg)",file_stub = "Weight_chrono",data = data_long2)
