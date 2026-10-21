@@ -64,14 +64,13 @@ vars_cat  <- c("Sex (Male=1;Female=0)",
                "Have children (NO=0; YES=1)", 
                "Education (elementary schools/middle schools=1; high school=2; university=3)",
                "Smoke (NO=0; YES=1; Former=2)",
-               "Physical activity frequency weekly categorized (sedentary=0; 1-2 times per week=1; >3 times per week=2)",
-               "Body Mass Index T0 categorized (overweight 25-29.9=1; obese >30=2)")
+               "Physical activity frequency weekly categorized (sedentary=0; 1-2 times per week=1; >3 times per week=2)")
 vars_cont <- c("Age", 
                "Weight_T0", 
+               "BMI_T0",
                "Glucose_T0",
                "Cholesterol_T0",
                "HDL_T0",
-               "LDL_T0",
                "TG_T0",
                "Energy_food_diary_T0",
                "Carbohydrates_per_food_diary_T0",
@@ -79,8 +78,7 @@ vars_cont <- c("Age",
                "Lipids_per_food_diary_T0",
                "Cholesterol_food_diary_T0",
                "Saturated_fats_per_food_diary_T0",
-               "Fibre_food_diary_T0",
-               "Atherogenicity_index_T0")
+               "Fibre_food_diary_T0")
 
 tab1 <- CreateTableOne(vars=c(vars_cont, vars_cat), 
                        factorVars = vars_cat,
@@ -130,6 +128,7 @@ test_cont <- lapply(vars_cont, function(v) {
 test_cont <- do.call(rbind, test_cont)
 
 results <- rbind(test_cat, test_cont)
+write.csv(results, row.names = FALSE, "TableS2_raw.csv")
 results$p_adj <- p.adjust(results$p_value, method = "BH")
 results <- results[order(results$p_adj), ]
 write.csv(results, row.names = FALSE, "TableS2.csv")
@@ -257,18 +256,21 @@ chg_within <- contrast(results_weight$emm_model, method = "revpairwise", by = "T
 summary(chg_within, infer = TRUE)
 eff <- contrast(results_weight$emm_model, interaction = "revpairwise") 
 summary(eff, infer = TRUE)
+p_weight <- summary(eff)$p.value
 
 results_BMI <- run_lmm_outcome("BMI", group_var = "Treatment", y_label=expression(BMI~(kg/m^2)),file_stub = "BMI",data = data_long)
 chg_within <- contrast(results_BMI$emm_model, method = "revpairwise", by = "Treatment")
 summary(chg_within, infer = TRUE)
 eff <- contrast(results_BMI$emm_model, interaction = "revpairwise") 
 summary(eff, infer = TRUE)
+p_BMI <- summary(eff)$p.value
 
 results_FMkg <- run_lmm_outcome("FMkg", group_var = "Treatment", y_label="Fat mass (kg)",file_stub = "FMkg",data = data_long)
 chg_within <- contrast(results_FMkg$emm_model, method = "revpairwise", by = "Treatment")
 summary(chg_within, infer = TRUE)
 eff <- contrast(results_FMkg$emm_model, interaction = "revpairwise") 
 summary(eff, infer = TRUE)
+p_fat_mass <- summary(eff)$p.value
 # P-value raw dei tre modelli LMM
 p_raw <- c(
   weight = p_weight,
@@ -288,9 +290,6 @@ results <- data.frame(
 
 results
 
-#Impostare nel plot della funzione
-#"Control group" = "steelblue",
-#"Chrono group" = "tomato"
 # Linear mixed model for morning vs. evening
 data_long2 <- data_long[data_long$Diet_type != "Control", ]
 
