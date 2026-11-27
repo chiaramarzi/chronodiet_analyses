@@ -47,3 +47,9 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Added by CM
+*.csv
+*.png
+*.zip
+*.xlsx
