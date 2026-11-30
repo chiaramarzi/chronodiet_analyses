@@ -53,3 +53,4 @@ rsconnect/
 *.png
 *.zip
 *.xlsx
+.DS_Store

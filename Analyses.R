@@ -14,7 +14,8 @@ sessionInfo()
 data <- read_excel("../Chronodiet database.xlsx")
 data <- data %>%
   rename(
-    Cholesterol_T1 = Cholesterolo_T1
+    Cholesterol_T1 = Cholesterolo_T1,
+    MEQ_score_categorized = `MEQ score categorized (score<51 - evening chronotype=0; score >52 - morning chronotype=1)`
   )
 
 # Table 1: baseline descriptive statistics
@@ -27,6 +28,7 @@ vars <- c("Sex (Male=1;Female=0)",
           "Education (elementary schools/middle schools=1; high school=2; university=3)",
           "Smoke (NO=0; YES=1; Former=2)",
           "Physical activity (NO=0; YES=1)",
+          "MEQ_score",
           "Glucose_T0",
           "Cholesterol_T0",
           "HDL_T0",
@@ -47,7 +49,7 @@ tab1 <- CreateTableOne(vars=vars,
                                       "Have children (NO=0; YES=1)",
                                       "Education (elementary schools/middle schools=1; high school=2; university=3)",
                                       "Smoke (NO=0; YES=1; Former=2)",
-                                      "Physical activity (NO=0; YES=1)"),
+                                      "Physical activity (NO=0; YES=1)",),
                        data=data,
                        strata = "Treatment (Control=0; Intervention=1)",
                        includeNA = TRUE,
@@ -770,3 +772,78 @@ summary(chg_within, infer = TRUE)
 eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
 summary(eff, infer = TRUE)
 
+# MEQ for revision 1
+data <- data %>%
+  mutate(
+    MEQ_score_categorized = factor(MEQ_score_categorized, levels = c("0","1"), labels = c("Evening","Morning"))
+  )
+
+data <- data %>%
+  rename(
+    Treatment = `Treatment (Control=0; Intervention=1)`,
+    Sex = `Sex (Male=1;Female=0)`,
+    Diet_type = `Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)`
+  ) %>%
+mutate(Treatment = factor(Treatment, levels = c("0","1"), labels = c("Control","Intervention")))
+
+tab1 <- CreateTableOne(vars="MEQ_score", 
+                       data=data,
+                       strata = "Treatment",
+                       includeNA = TRUE,
+                       addOverall = TRUE)
+print(tab1, missing = TRUE)
+tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE)
+write.csv(tab1_df, "Table1_MEQ.csv")
+
+boxplot(formula = MEQ_score ~ MEQ_score_categorized, data = data)
+
+
+
+boxplot(formula = MEQ_score ~ Treatment, data = data)
+
+ggplot(data, aes(x = Treatment, fill = MEQ_score_categorized)) +
+  geom_bar(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_manual(
+    values = c("Evening" = "#E69F00",
+               "Morning" = "#56B4E9")
+  ) +
+  labs(
+    x = "Intervention group",
+    y = "Percentage",
+    fill = "MEQ category"
+  ) +
+  theme_classic()
+
+tab <- table(data$Treatment, data$MEQ_score_categorized)
+
+prop.test(
+  x = c(tab["Control", "Morning"],
+        tab["Intervention", "Morning"]),
+  n = c(sum(tab["Control", ]),
+        sum(tab["Intervention", ])),
+  alternative = "greater",
+  correct = FALSE
+)
+
+data_long <- data_long %>%
+  mutate(MEQ_score_categorized = factor(MEQ_score_categorized, levels = c("0","1"), labels = c("Evening","Morning")))
+
+data_long$MEQ_score_categorized <- relevel(
+  factor(data_long$MEQ_score_categorized),
+  ref = "Morning"
+)
+model_MEQ <- lmer(
+  Weight ~ Treatment * time * MEQ_score_categorized +
+    Age + Sex +
+    (1 | ID),
+  data = data_long,
+  REML = FALSE
+)
+
+summary(model_MEQ)
+
+summary(model_MEQ)$coefficients
+confint(model_MEQ, parm = "beta_", method = "profile")
+
+anova(model_MEQ, type = 3)
