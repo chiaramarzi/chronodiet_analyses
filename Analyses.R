@@ -182,37 +182,41 @@ run_lmm_outcome <- function(outcome,
                             y_label,
                             file_stub,
                             data = data_long) {
-  
+
   # Formula dinamica
   form <- as.formula(
     paste0(outcome,
            "~", group_var, "* time + Age + Sex + Caloriereduction_perc + (1 | ID)")
   )
-  
+
   # Fit
   fit <- lmer(form, data = data, REML = FALSE)
-  
+
   # Coefficienti + CI
   est <- summary(fit)$coefficients
   ci  <- confint(fit, parm = "beta_", method = "profile")
-  #ci_all <- confint(fit, method = "profile")  # beta_ + theta_ + sigma
-  #print(ci_all)
+
   results <- data.frame(
     Coefficient = rownames(est),
     Estimate = est[, "Estimate"],
-    CI_low = ci[,1],
-    CI_high = ci[,2],
+    CI_low = ci[, 1],
+    CI_high = ci[, 2],
     row.names = NULL
   )
-  
+
   write.csv(results,
             paste0(file_stub, ".csv"),
             row.names = FALSE)
-  
+
   # EMMs
   emm <- emmeans(fit, as.formula(paste0("~ ", group_var, " * time")))
   emm_df <- as.data.frame(emm)
-  
+
+  # Etichette numeriche
+  emm_df$Label_emmean <- sprintf("%.2f", emm_df$emmean)
+  emm_df$Label_low <- sprintf("%.2f", emm_df$lower.CL)
+  emm_df$Label_up <- sprintf("%.2f", emm_df$upper.CL)
+
   # Plot
   p <- ggplot(emm_df,
               aes(x = time, y = emmean,
@@ -220,27 +224,47 @@ run_lmm_outcome <- function(outcome,
                   color = .data[[group_var]])) +
     geom_line(linewidth = 1) +
     geom_point(size = 3) +
-    geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),width = 0.1) +
-    scale_color_manual(
-      values = c(
-        "Morning" = "steelblue",
-        "Evening" = "tomato"
-      )
-    ) +
+    geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                  width = 0.1) +
+    geom_text(
+  aes(label = Label_emmean,
+      hjust = ifelse(.data[[group_var]] == "Morning", 1.3, -0.3)),
+  size = 3.5,
+  show.legend = FALSE
+) +
+geom_text(
+  aes(y = lower.CL, label = Label_low,
+      hjust = ifelse(.data[[group_var]] == "Morning", 1.3, -0.3)),
+  size = 3,
+  show.legend = FALSE
+) +
+geom_text(
+  aes(y = upper.CL, label = Label_up,
+      hjust = ifelse(.data[[group_var]] == "Morning", 1.3, -0.3)),
+  size = 3,
+  show.legend = FALSE
+) +
+scale_color_manual(
+  name = NULL,
+  values = c(
+    "Evening" = "yellow4",
+      "Morning" = "violetred2"
+  )
+) +
     labs(
       x = "Time",
       y = y_label
     ) +
     theme_minimal(base_size = 14) +
     theme(
-      panel.grid = element_blank(),          # rimuove griglia
-      axis.line = element_line(color = "black"),  # aggiunge assi
-      axis.ticks = element_line(color = "black")  # opzionale: tacche
+      panel.grid = element_blank(),
+      axis.line = element_line(color = "black"),
+      axis.ticks = element_line(color = "black")
     )
-  
+
   ggsave(paste0(file_stub, "_emms.png"),
          plot = p, width = 6, height = 4, dpi = 600)
-  
+
   return(list(
     model = fit,
     emm_model = emm,
