@@ -49,7 +49,7 @@ tab1 <- CreateTableOne(vars=vars,
                                       "Have children (NO=0; YES=1)",
                                       "Education (elementary schools/middle schools=1; high school=2; university=3)",
                                       "Smoke (NO=0; YES=1; Former=2)",
-                                      "Physical activity (NO=0; YES=1)",),
+                                      "Physical activity (NO=0; YES=1)"),
                        data=data,
                        strata = "Treatment (Control=0; Intervention=1)",
                        includeNA = TRUE,
@@ -135,7 +135,7 @@ results$p_adj <- p.adjust(results$p_value, method = "BH")
 results <- results[order(results$p_adj), ]
 write.csv(results, row.names = FALSE, "TableS2.csv")
 
-# New table S3 in revision 1
+# Table S3: descriptive baseline characteristics of morning and evenning type of the intervention group
 tab1 <- CreateTableOne(vars=vars, 
                        factorVars = c("Sex (Male=1;Female=0)",
                                       "Marital status (single/unmarried=0; married/cohabiting=1; separated/divorced/widowed=2)",
@@ -149,7 +149,7 @@ tab1 <- CreateTableOne(vars=vars,
                        addOverall = TRUE)
 print(tab1, missing = TRUE)
 tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE)
-write.csv(tab1_df, "newTable3.csv")
+write.csv(tab1_df, "TableS3.csv")
 
 # Linear mixed model for primary outcome
 data_long <- data %>%
@@ -219,12 +219,12 @@ run_lmm_outcome <- function(outcome,
                   group = .data[[group_var]],
                   color = .data[[group_var]])) +
     geom_line(linewidth = 1) +
-    geom_point(linewidth = 3) +
+    geom_point(size = 3) +
     geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),width = 0.1) +
     scale_color_manual(
       values = c(
-        "Control group" = "steelblue",
-        "Chrono group" = "tomato"
+        "Morning" = "steelblue",
+        "Evening" = "tomato"
       )
     ) +
     labs(
@@ -249,10 +249,7 @@ run_lmm_outcome <- function(outcome,
   ))
 }
 
-
-#Impostare nel plot della funzione
-#"Control group" = "steelblue",
-#"Chrono group" = "tomato"
+# Table 2: primary and secondary outcomes: Weight, BMI, Fat mass
 results_weight <- run_lmm_outcome("Weight",group_var = "Treatment", y_label="Weight (kg)",file_stub = "Weight",data = data_long)
 chg_within <- contrast(results_weight$emm_model, method = "revpairwise", by = "Treatment")
 summary(chg_within, infer = TRUE)
@@ -290,9 +287,7 @@ results <- data.frame(
   p_adjusted_BH = as.numeric(p_adj)
 )
 
-results
-
-# Linear mixed model for morning vs. evening
+# Table S5: linear mixed model for morning vs. evening
 data_long2 <- data_long[data_long$Diet_type != "Control", ]
 
 results_weight <- run_lmm_outcome("Weight",group_var = "Diet_type", y_label="Weight (kg)",file_stub = "Weight_chrono",data = data_long2)
@@ -313,7 +308,7 @@ summary(chg_within, infer = TRUE)
 eff <- contrast(results_FMkg$emm_model, interaction = "revpairwise") 
 summary(eff, infer = TRUE)
 
-# Supplementary Table S3
+# Table S4
 ## Total energy (kcal)
 # data$Energy_food_study_diet-data$Energy_food_diary_T0 è uguale alla variabile data$ΔEnergyintake
 ## Total energy (%)
@@ -339,7 +334,16 @@ tab1 <- CreateTableOne(vars=vars,
                        addOverall = TRUE)
 print(tab1, missing = TRUE)
 tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE, showAllLevels = TRUE)
-write.csv(tab1_df, "TableS3.csv")
+write.csv(tab1_df, "TableS4.csv")
+
+tab1 <- CreateTableOne(vars=vars, 
+                       data=data[data$`Treatment (Control=0; Intervention=1)`==1, ],
+                       strata = "Diet_type (Morning chronotype=1; Evening chronotype=2; Control=3)",
+                       includeNA = TRUE,
+                       addOverall = TRUE)
+print(tab1, missing = TRUE)
+tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE, showAllLevels = TRUE)
+write.csv(tab1_df, "TableS4_intervention.csv")
 
 # Table 3
 run_lmm_outcome_biochemical <- function(outcome,
@@ -384,7 +388,7 @@ run_lmm_outcome_biochemical <- function(outcome,
                   group = .data[[group_var]],
                   color = .data[[group_var]])) +
     geom_line(linewidth = 1) +
-    geom_point(linewidth = 3) +
+    geom_point(size = 3) +
     #geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),width = 0.1) +
     labs(
       x = "Time",
@@ -587,7 +591,7 @@ summary(chg_within, infer = TRUE)
 eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
 summary(eff, infer = TRUE)
 
-# Supplementary Table SX - Biochemical and inflammatory profiles: evening vs. morning
+# Supplementary Table S6: biochemical and inflammatory profiles: evening vs. morning
 # Biochemical
 ## Glucose, mg/dl
 results_lmm_bio <- run_lmm_outcome_biochemical("Glucose",group_var = "Diet_type", y_label="Glucose (mg/dl)",file_stub = "Glucose_chrono",data = data_long2)
@@ -772,7 +776,7 @@ summary(chg_within, infer = TRUE)
 eff <- contrast(results_lmm_bio$emm_model, interaction = "revpairwise") 
 summary(eff, infer = TRUE)
 
-# MEQ for revision 1
+# MEQ discussion
 data <- data %>%
   mutate(
     MEQ_score_categorized = factor(MEQ_score_categorized, levels = c("0","1"), labels = c("Evening","Morning"))
@@ -786,19 +790,7 @@ data <- data %>%
   ) %>%
 mutate(Treatment = factor(Treatment, levels = c("0","1"), labels = c("Control","Intervention")))
 
-tab1 <- CreateTableOne(vars="MEQ_score", 
-                       data=data,
-                       strata = "Treatment",
-                       includeNA = TRUE,
-                       addOverall = TRUE)
-print(tab1, missing = TRUE)
-tab1_df <- print(tab1, printToggle = FALSE, missing = TRUE)
-write.csv(tab1_df, "Table1_MEQ.csv")
-
 boxplot(formula = MEQ_score ~ MEQ_score_categorized, data = data)
-
-
-
 boxplot(formula = MEQ_score ~ Treatment, data = data)
 
 ggplot(data, aes(x = Treatment, fill = MEQ_score_categorized)) +
@@ -815,8 +807,8 @@ ggplot(data, aes(x = Treatment, fill = MEQ_score_categorized)) +
   ) +
   theme_classic()
 
+# Is the prportion of norning type patients higher in the control group?
 tab <- table(data$Treatment, data$MEQ_score_categorized)
-
 prop.test(
   x = c(tab["Control", "Morning"],
         tab["Intervention", "Morning"]),
@@ -826,6 +818,7 @@ prop.test(
   correct = FALSE
 )
 
+# Linear mixed model with triple interaction
 data_long <- data_long %>%
   mutate(MEQ_score_categorized = factor(MEQ_score_categorized, levels = c("0","1"), labels = c("Evening","Morning")))
 
@@ -846,4 +839,3 @@ summary(model_MEQ)
 summary(model_MEQ)$coefficients
 confint(model_MEQ, parm = "beta_", method = "profile")
 
-anova(model_MEQ, type = 3)
