@@ -54,3 +54,6 @@ rsconnect/
 *.zip
 *.xlsx
 .DS_Store
+data_analysis.rds
+prepare_real_data.R
+Analyses.R
